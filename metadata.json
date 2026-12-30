@@ -1,0 +1,6 @@
+{
+  "name": "RC Beam Design Studio",
+  "description": "IS 456:2000 WSM & LSM structural RC beam design studio with 3D CAD viewport, AutoCAD-grade 2D SVG drawings, 7-step procedure, and local PDF cross-reference navigator.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
