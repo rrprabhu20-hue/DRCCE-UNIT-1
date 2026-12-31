@@ -196,8 +196,8 @@ export function BeamViewport3D({
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.1;
     renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(w, h);
-    renderer.domElement.className = 'w-full h-full block outline-none cursor-grab active:cursor-grabbing';
+    renderer.setSize(w, h, false);
+    renderer.domElement.className = 'absolute inset-0 w-full h-full block outline-none cursor-grab active:cursor-grabbing';
     mount.innerHTML = '';
     mount.appendChild(renderer.domElement);
 
@@ -365,15 +365,25 @@ export function BeamViewport3D({
     renderer.domElement.addEventListener('webglcontextlost', onContextLost);
     renderer.domElement.addEventListener('webglcontextrestored', onContextRestored);
 
+    let resizeRaf = 0;
+    let lastW = w;
+    let lastH = h;
     const ro = new ResizeObserver(() => {
       if (disposed || !mount) return;
-      const nw = mount.clientWidth;
-      const nh = mount.clientHeight;
-      if (!nw || !nh) return;
-      camera.aspect = nw / nh;
-      camera.updateProjectionMatrix();
-      renderer.setSize(nw, nh);
-      ctx.requestRender();
+      if (resizeRaf) window.cancelAnimationFrame(resizeRaf);
+      resizeRaf = window.requestAnimationFrame(() => {
+        resizeRaf = 0;
+        if (disposed || !mount) return;
+        const nw = mount.clientWidth;
+        const nh = mount.clientHeight;
+        if (!nw || !nh || (nw === lastW && nh === lastH)) return;
+        lastW = nw;
+        lastH = nh;
+        camera.aspect = nw / nh;
+        camera.updateProjectionMatrix();
+        renderer.setSize(nw, nh, false);
+        ctx.requestRender();
+      });
     });
     ro.observe(mount);
 
@@ -384,6 +394,7 @@ export function BeamViewport3D({
     return () => {
       disposed = true;
       window.cancelAnimationFrame(frameId);
+      window.cancelAnimationFrame(resizeRaf);
       window.clearTimeout(frameId);
       ro.disconnect();
       controls.removeEventListener('start', onControlStart);
@@ -775,7 +786,7 @@ export function BeamViewport3D({
       id="threePanel"
       className="relative flex-[54] min-h-[340px] rounded-2xl overflow-hidden shadow-lg border border-slate-800 cad-viewport flex flex-col"
     >
-      <div ref={mountRef} className="w-full h-full flex-1" />
+      <div ref={mountRef} className="relative w-full h-full flex-1 min-h-0 overflow-hidden" />
 
       {webglFailed && (
         <div className="absolute inset-0 flex items-center justify-center bg-slate-950/90 text-slate-200 text-sm p-6 text-center z-30">
