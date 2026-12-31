@@ -18,10 +18,14 @@ export interface NavSection {
   badge: string;
 }
 
+export type ClauseKind = 'clause' | 'table' | 'figure' | 'annex' | 'amend';
+
 export interface ClauseEntry {
   id: string;
   sec: ClauseSectionId;
   modes: DesignMode[];
+  kind: ClauseKind;
+  shortRole: string;
   clause: string;
   bisPg: number | string;
   fixedPdfPg: number | null;

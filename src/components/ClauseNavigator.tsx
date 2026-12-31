@@ -1,8 +1,16 @@
-import { Link2, Search } from 'lucide-react';
+import { AlertCircle, Image as ImageIcon, Layers, Link2, Scale, Search, Table2 } from 'lucide-react';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
-import { CLAUSE_DB, getLocalHref, getPdfPage, NAV_SECTIONS } from '../data/is456Clauses';
-import { DesignMode, NavCategory, PdfRenderMode } from '../types/beam';
+import { CLAUSE_DB, CLAUSE_KIND_META, getLocalHref, getPdfPage, NAV_SECTIONS } from '../data/is456Clauses';
+import { ClauseKind, DesignMode, NavCategory, PdfRenderMode } from '../types/beam';
 import { ActiveClauseBanner, PdfViewerPanel } from './PdfViewerPanel';
+
+function KindIcon({ kind }: { kind: ClauseKind }) {
+  if (kind === 'table') return <Table2 className="w-3 h-3 shrink-0" />;
+  if (kind === 'figure') return <ImageIcon className="w-3 h-3 shrink-0" />;
+  if (kind === 'annex') return <Layers className="w-3 h-3 shrink-0" />;
+  if (kind === 'amend') return <AlertCircle className="w-3 h-3 shrink-0" />;
+  return <Scale className="w-3 h-3 shrink-0" />;
+}
 
 interface ClauseNavigatorProps {
   mode: DesignMode;
@@ -157,7 +165,7 @@ export function ClauseNavigator({
                 if (c.sec !== sec.id) return false;
                 if (navCategory === 'activeMode' && !c.modes.includes(mode)) return false;
                 if (!q) return true;
-                return `${c.clause} ${c.bisPg} ${getPdfPage(c, pdfOffset)} ${c.desc} ${c.formula}`
+                return `${c.clause} ${c.kind} ${c.shortRole} ${c.bisPg} ${getPdfPage(c, pdfOffset)} ${c.desc} ${c.formula}`
                   .toLowerCase()
                   .includes(q);
               });
@@ -181,19 +189,28 @@ export function ClauseNavigator({
                       const href = getLocalHref(c, pdfFilename, pdfOffset);
                       const isAct = selectedClauseId === c.id;
                       const bisTxt = c.fixedPdfPg !== null ? c.bisPg : `BIS Pg. ${c.bisPg}`;
+                      const kStyle = CLAUSE_KIND_META[c.kind];
                       return (
                         <div
                           key={c.id}
                           onClick={() => onSelectClause(c.id)}
-                          className={`nav-row p-3 hover:bg-slate-50 cursor-pointer ${
+                          className={`nav-row p-3 hover:bg-slate-50 cursor-pointer space-y-1.5 ${
                             isAct ? 'is-active' : ''
                           }`}
                         >
-                          <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-xs font-bold text-slate-900">{c.clause}</span>
-                              <span className="text-[11px] font-mono-eng text-slate-500">
-                                {bisTxt} · PDF Pg. {pg}
+                              <span
+                                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-extrabold tracking-wide ${kStyle.chipBg} ${kStyle.chipText}`}
+                              >
+                                <KindIcon kind={c.kind} />
+                                <span>{kStyle.label}</span>
+                              </span>
+                              <span className="text-xs font-extrabold text-slate-900">{c.clause}</span>
+                              <span
+                                className={`px-1.5 py-0.5 rounded text-[10px] font-mono-eng font-bold ${kStyle.pgBg} ${kStyle.pgText}`}
+                              >
+                                {bisTxt} → PDF {pg}
                               </span>
                             </div>
                             <a
@@ -210,7 +227,7 @@ export function ClauseNavigator({
                               <span>{href}</span>
                             </a>
                           </div>
-                          <p className="text-[11.5px] text-slate-600">{c.desc}</p>
+                          <p className="text-[11.5px] text-slate-700 font-medium">{c.shortRole}</p>
                         </div>
                       );
                     })}
